@@ -77,3 +77,13 @@ pbr-dashboard/
 
 - **Real**: Supabase Auth, per-user PostgreSQL storage with RLS, month selector, budgets, analytics, goals, udhaar tracker, receipt OCR (`Tesseract.js`), shared payment splitting, CSV/JSON export, and account deletion.
 - **Optional Demo**: *"Load demo data"* in Settings/Transactions populates sample INR transactions for quick testing.
+
+---
+
+## 👥 Team
+
+- **Prince Pratap Singh** ([@Princepratap9627](https://github.com/Princepratap9627)) — **Lead Developer** (Architecture, Core UI, Supabase Auth/RLS & OCR)
+- **Pratham Singh** ([@prathamsingh16](https://github.com/prathamsingh16)) — Team Member
+- **Narayan Pandey** ([@pandeynarayan2121-hue](https://github.com/pandeynarayan2121-hue)) — Team Member
+- **Parv Khandelwal** ([@rvkhandelwal065-arch](https://github.com/rvkhandelwal065-arch)) — Team Member
+- **Pavan Faujder** ([@Foujdar272](https://github.com/Foujdar272)) — Team Member

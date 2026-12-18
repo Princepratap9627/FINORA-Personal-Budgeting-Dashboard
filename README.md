@@ -1,5 +1,7 @@
 # FINORA — Personal Budgeting & Reconciliation Dashboard
 
+🌐 **Live Demo:** [finora-personal-budgeting-dashboard.vercel.app](https://finora-personal-budgeting-dashboard.vercel.app/)
+
 A multi-user personal finance and reconciliation web application built for daily use in **INR (₹)**, powered by **React 19, Vite, Tailwind CSS 4, Recharts, Tesseract.js, and Supabase (Auth + PostgreSQL with Row Level Security)**.
 
 ---

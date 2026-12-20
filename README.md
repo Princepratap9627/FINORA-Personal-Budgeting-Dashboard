@@ -1,8 +1,10 @@
 # FINORA — Personal Budgeting & Reconciliation Dashboard
 
-🌐 **Live Demo:** [finora-personal-budgeting-dashboard.vercel.app](https://finora-personal-budgeting-dashboard.vercel.app/)
+🌐 **Live Demo:** [finora-personal-budgeting-dashboard.vercel.app](https://finora-personal-budgeting-dashboard.vercel.app/) *(includes instant **1-Click Live Demo** without sign-up)*
 
 A multi-user personal finance and reconciliation web application built for daily use in **INR (₹)**, powered by **React 19, Vite, Tailwind CSS 4, Recharts, Tesseract.js, and Supabase (Auth + PostgreSQL with Row Level Security)**.
+
+![FINORA Live Dashboard](docs/finora-dashboard.png)
 
 ---
 
@@ -78,7 +80,7 @@ pbr-dashboard/
 ## 📌 Real vs. Optional Demo Data
 
 - **Real**: Supabase Auth, per-user PostgreSQL storage with RLS, month selector, budgets, analytics, goals, udhaar tracker, receipt OCR (`Tesseract.js`), shared payment splitting, CSV/JSON export, and account deletion.
-- **Optional Demo**: *"Load demo data"* in Settings/Transactions populates sample INR transactions for quick testing.
+- **Optional Demo**: Click **"Try Live Demo (No Sign-Up)"** on the welcome screen to explore populated INR transactions, budgets, charts, and Udhaar entries instantly without creating an account.
 
 ---
 

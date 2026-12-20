@@ -181,3 +181,79 @@ export const sampleTransactions = [
     relatedId: 'tx-swiggy-1',
   }),
 ]
+
+export const sampleUdhaar = [
+  {
+    id: 'udh-1',
+    personName: 'Rohan Sharma',
+    amount: 1200,
+    direction: 'lent',
+    note: 'Split dinner bill',
+    date: '2026-09-14',
+    settled: false,
+  },
+  {
+    id: 'udh-2',
+    personName: 'Ankit Verma',
+    amount: 650,
+    direction: 'borrowed',
+    note: 'Metro card recharge',
+    date: '2026-09-10',
+    settled: false,
+  },
+  {
+    id: 'udh-3',
+    personName: 'Neha Gupta',
+    amount: 800,
+    direction: 'lent',
+    note: 'Concert tickets advance',
+    date: '2026-09-04',
+    settled: true,
+  },
+]
+
+function isoDateFromParts(year, monthIndex, day) {
+  const d = new Date(year, monthIndex, day)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${dd}`
+}
+
+export function buildDemoWorkspace(referenceDate = new Date()) {
+  const year = referenceDate.getFullYear()
+  const monthIndex = referenceDate.getMonth()
+  const todayDay = referenceDate.getDate()
+  const maxBack = Math.max(0, todayDay - 1)
+
+  const remapDay = (isoDate) => {
+    const origDay = Math.min(24, Math.max(1, Number(isoDate.slice(8, 10)) || 1))
+    if (origDay === 1 || maxBack === 0) return isoDateFromParts(year, monthIndex, 1)
+    const mapped = 1 + Math.round(((origDay - 1) / 23) * maxBack)
+    return isoDateFromParts(year, monthIndex, Math.min(todayDay, Math.max(1, mapped)))
+  }
+
+  return {
+    profile: {
+      name: PROFILE?.name || 'Prince (Demo)',
+      welcomed: true,
+    },
+    transactions: sampleTransactions.map((item) => ({
+      ...item,
+      date: item.id === 'tx-salary' ? isoDateFromParts(year, monthIndex, 1) : remapDay(item.date),
+    })),
+    budgets: {
+      ...sampleBudgets,
+      categories: (sampleBudgets.categories || []).map((c) => ({ ...c })),
+    },
+    goals: sampleGoals.map((g) => ({ ...g })),
+    recurring: sampleRecurring.map((r, index) => ({
+      ...r,
+      nextDate: isoDateFromParts(year, monthIndex, todayDay + 3 + index * 4),
+    })),
+    udhaar: sampleUdhaar.map((u) => ({
+      ...u,
+      date: remapDay(u.date),
+    })),
+  }
+}

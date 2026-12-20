@@ -24,12 +24,20 @@ export default function Settings({
 
       <Section title="Account">
         <p className="mb-3 text-xs text-muted">
-          You are signed in as <span className="font-semibold text-ink">{name}</span> ({email}).
+          {currentUser?.isDemo ? (
+            <>
+              Exploring FINORA in <span className="font-semibold text-ink">Live Demo Mode</span> (local sample data).
+            </>
+          ) : (
+            <>
+              You are signed in as <span className="font-semibold text-ink">{name}</span> ({email}).
+            </>
+          )}
         </p>
         {onLogout ? (
           <div className="pt-2 border-t border-line/40">
             <Button variant="danger" onClick={onLogout} className="text-xs">
-              Log out
+              {currentUser?.isDemo ? 'Exit Demo' : 'Log out'}
             </Button>
           </div>
         ) : null}
@@ -77,7 +85,7 @@ export default function Settings({
           <Button variant="danger" onClick={onClear}>
             Clear all data
           </Button>
-          {onDeleteAccount ? (
+          {onDeleteAccount && !currentUser?.isDemo ? (
             <Button variant="danger" onClick={onDeleteAccount}>
               Delete my account + data
             </Button>

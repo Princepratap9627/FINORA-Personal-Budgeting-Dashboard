@@ -55,6 +55,7 @@ const PAGE_COPY = {
 
 export default function App() {
   const [session, setSession] = useState(null)
+  const [demoMode, setDemoMode] = useState(false)
   const [authReady, setAuthReady] = useState(false)
   const [dataLoading, setDataLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -99,6 +100,7 @@ export default function App() {
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (nextSession) setDemoMode(false)
       setSession(nextSession)
       if (!nextSession) {
         setProfile(null)
@@ -238,6 +240,10 @@ export default function App() {
   }
 
   async function deleteAccount() {
+    if (demoMode) {
+      setToast('Demo mode has no cloud account. Click Exit Demo to return to sign in.')
+      return
+    }
     if (!session?.user?.id) return
     if (!window.confirm('This will permanently delete all your financial data and sign you out. Continue?')) {
       return
@@ -254,6 +260,18 @@ export default function App() {
   }
 
   async function clearData() {
+    if (demoMode) {
+      if (!window.confirm('Clear the current demo transactions, budgets, and goals?')) {
+        return
+      }
+      setTransactions([])
+      setGoals([])
+      setRecurring([])
+      setUdhaar([])
+      setBudgets({ monthlyTotal: 30000, categories: [] })
+      setToast('Demo data cleared. Exit Demo and re-enter to restore sample data.')
+      return
+    }
     if (!session?.user?.id) return
     if (!window.confirm('Are you sure you want to clear all your transactions, budgets, and goals? This cannot be undone.')) {
       return
@@ -270,6 +288,49 @@ export default function App() {
     }
   }
 
+  async function enterDemoMode() {
+    const { buildDemoWorkspace } = await import('./data/sampleData.js')
+    const now = new Date()
+    const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    const demo = buildDemoWorkspace(now)
+    setSelectedMonth(currentKey)
+    setProfile(demo.profile)
+    setTransactions(demo.transactions)
+    setBudgets(demo.budgets)
+    setGoals(demo.goals)
+    setRecurring(demo.recurring)
+    setUdhaar(demo.udhaar)
+    setLoadError('')
+    setDataLoading(false)
+    setPage('overview')
+    setDemoMode(true)
+    setToast('Live Demo mode active — all sample figures are local.')
+  }
+
+  function handleDemoAddTransaction(item) {
+    const saved = {
+      id: `demo-${Date.now()}`,
+      status: 'confirmed',
+      source: 'manual',
+      note: '',
+      ...item,
+    }
+    setTransactions((cur) => [saved, ...cur])
+    setAddOpen(false)
+    setToast('Transaction added in Demo Mode.')
+  }
+
+  function handleDemoUpdateTransaction(id, patch) {
+    setTransactions((cur) => cur.map((t) => (t.id === id ? { ...t, ...patch } : t)))
+  }
+
+  function handleDemoLogout() {
+    setDemoMode(false)
+    setPage('overview')
+    setAddOpen(false)
+    setNotesOpen(false)
+  }
+
   if (!authReady) {
     return (
       <Screen>
@@ -281,8 +342,8 @@ export default function App() {
     )
   }
 
-  if (!session) {
-    return <LoginScreen />
+  if (!session && !demoMode) {
+    return <LoginScreen onEnterDemo={enterDemoMode} />
   }
 
   if (dataLoading && transactions.length === 0) {
@@ -309,16 +370,20 @@ export default function App() {
     )
   }
 
+  const shellUser = demoMode
+    ? { name: profile?.name || 'Prince (Demo)', email: 'demo@finora.app', phone: 'Demo Workspace', isDemo: true }
+    : currentUser
+
   return (
     <>
       <AppShell
         page={page}
         onNavigate={setPage}
         title={copy.title}
-        subtitle={copy.subtitle}
+        subtitle={demoMode ? `${copy.subtitle} · Live Demo` : copy.subtitle}
         reviewCount={reviewCount}
         onOpenNotifications={() => setNotesOpen(true)}
-        currentUser={currentUser}
+        currentUser={shellUser}
         action={
           page === 'transactions' || page === 'overview' ? (
             <Button className="hidden sm:inline-flex" onClick={() => setAddOpen(true)}>
@@ -345,7 +410,10 @@ export default function App() {
           />
         )}
         {page === 'reconciliation' && (
-          <Reconciliation transactions={transactions} onUpdate={updateTransaction} />
+          <Reconciliation
+            transactions={transactions}
+            onUpdate={demoMode ? handleDemoUpdateTransaction : updateTransaction}
+          />
         )}
         {page === 'budgets' && (
           <Budgets
@@ -354,6 +422,11 @@ export default function App() {
             monthKey={selectedMonth}
             onMonthChange={setSelectedMonth}
             onSaveBudgets={async (next) => {
+              if (demoMode) {
+                setBudgets(next)
+                setToast('Budget limits saved (Demo).')
+                return
+              }
               try {
                 await saveBudgetLimits(session.user.id, next)
                 setBudgets(next)
@@ -375,6 +448,11 @@ export default function App() {
           <Goals
             goals={goals}
             onAddGoal={async (goal) => {
+              if (demoMode) {
+                setGoals((current) => [{ id: `demo-goal-${Date.now()}`, ...goal }, ...current])
+                setToast('Goal created (Demo).')
+                return
+              }
               try {
                 const saved = await insertGoal(session.user.id, goal)
                 setGoals((current) => [saved, ...current])
@@ -390,6 +468,11 @@ export default function App() {
           <Udhaar
             items={udhaar}
             onAdd={async (entry) => {
+              if (demoMode) {
+                setUdhaar((cur) => [{ id: `demo-udh-${Date.now()}`, settled: false, ...entry }, ...cur])
+                setToast('Udhaar entry added (Demo).')
+                return
+              }
               try {
                 const saved = await insertUdhaar(session.user.id, entry)
                 setUdhaar((cur) => [saved, ...cur])
@@ -399,6 +482,10 @@ export default function App() {
               }
             }}
             onToggleSettled={async (id, settled) => {
+              if (demoMode) {
+                setUdhaar((cur) => cur.map((i) => (i.id === id ? { ...i, settled } : i)))
+                return
+              }
               try {
                 await toggleUdhaarSettled(session.user.id, id, settled)
                 setUdhaar((cur) => cur.map((i) => (i.id === id ? { ...i, settled } : i)))
@@ -407,6 +494,11 @@ export default function App() {
               }
             }}
             onDelete={async (id) => {
+              if (demoMode) {
+                setUdhaar((cur) => cur.filter((i) => i.id !== id))
+                setToast('Entry deleted (Demo).')
+                return
+              }
               try {
                 await deleteUdhaarRow(session.user.id, id)
                 setUdhaar((cur) => cur.filter((i) => i.id !== id))
@@ -425,24 +517,27 @@ export default function App() {
             onExportCSV={exportCSV}
             onClear={clearData}
             onDeleteAccount={deleteAccount}
-            currentUser={currentUser}
-            onLogout={handleLogout}
+            currentUser={shellUser}
+            onLogout={demoMode ? handleDemoLogout : handleLogout}
           />
         )}
         </Suspense>
       </AppShell>
 
       {addOpen ? (
-        <AddTransactionModal onClose={() => setAddOpen(false)} onSave={addTransaction} />
+        <AddTransactionModal
+          onClose={() => setAddOpen(false)}
+          onSave={demoMode ? handleDemoAddTransaction : addTransaction}
+        />
       ) : null}
 
       {profile && profile.welcomed === false ? (
         <WelcomeModal
-          name={currentUser?.name}
+          name={shellUser?.name}
           onGoBudgets={() => setPage('budgets')}
           onAddTransaction={() => setAddOpen(true)}
           onGoGoals={() => setPage('goals')}
-          onDismiss={dismissWelcome}
+          onDismiss={demoMode ? () => setProfile((p) => ({ ...p, welcomed: true })) : dismissWelcome}
         />
       ) : null}
 

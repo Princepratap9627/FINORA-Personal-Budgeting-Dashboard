@@ -8,7 +8,22 @@ import {
 } from '../lib/auth.js'
 import { isSupabaseConfigured } from '../lib/supabase.js'
 
-export default function LoginScreen() {
+function formatAuthError(err) {
+  const msg = String(err?.message || '').trim()
+  const lower = msg.toLowerCase()
+  if (lower.includes('rate limit') || err?.status === 429 || lower.includes('too many requests')) {
+    return 'Email limit reached on the free auth tier (about 2 emails/hour). Sign in with an existing account, try again later, or use Live Demo below.'
+  }
+  if (lower.includes('email not confirmed') || lower.includes('not confirmed')) {
+    return 'Your email is not confirmed yet. Check your inbox for the verification link, or explore the Live Demo below.'
+  }
+  if (lower.includes('invalid login credentials')) {
+    return 'Invalid email or password (or unverified signup email). Check your credentials or try the Live Demo below.'
+  }
+  return msg || 'Authentication failed. Please try again.'
+}
+
+export default function LoginScreen({ onEnterDemo }) {
   const [mode, setMode] = useState('login') // 'login' | 'signup' | 'forgot'
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -55,7 +70,7 @@ export default function LoginScreen() {
         setMode('login')
       }
     } catch (err) {
-      setError(err.message || 'Authentication failed. Please try again.')
+      setError(formatAuthError(err))
     } finally {
       setSubmitting(false)
     }
@@ -214,6 +229,18 @@ export default function LoginScreen() {
                     : 'Send reset link'}
             </Button>
           </form>
+
+          {onEnterDemo ? (
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={onEnterDemo}
+                className="w-full rounded-xl border border-line bg-surface-2/70 px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-accent/50 hover:bg-surface-2"
+              >
+                Try Live Demo (No Sign-Up) →
+              </button>
+            </div>
+          ) : null}
 
           <div className="mt-5 border-t border-line/60 pt-4 text-center text-xs text-muted">
             {mode === 'login' ? (
